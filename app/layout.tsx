@@ -1,0 +1,3 @@
+import type {Metadata} from 'next';import type {ReactNode} from 'react';import './globals.css';
+export const metadata:Metadata={title:'TokenWise — LLM Cost Optimizer',description:'Find cheaper models and reduce your LLM API bill with transparent cost estimates.',openGraph:{title:'TokenWise — LLM Cost Optimizer',description:'See what your AI workload could cost with smarter model choices.',type:'website'},twitter:{card:'summary_large_image',title:'TokenWise — LLM Cost Optimizer',description:'Optimize your LLM API spend.'}};
+export default function RootLayout({children}:{children:ReactNode}){return <html lang="en"><body>{children}</body></html>}

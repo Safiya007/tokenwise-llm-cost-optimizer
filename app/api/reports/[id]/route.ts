@@ -1,0 +1,2 @@
+import {NextResponse} from 'next/server';import {getAdminDb} from '@/lib/supabase';
+export async function GET(_:Request,{params}:{params:Promise<{id:string}>}){const {id}=await params;const db=getAdminDb();if(!db)return NextResponse.json({error:'Persistent report storage is not configured.'},{status:503});const {data,error}=await db.from('reports').select('public_data').eq('id',id).single();if(error||!data)return NextResponse.json({error:'Report not found.'},{status:404});return NextResponse.json({report:data.public_data});}

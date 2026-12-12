@@ -1,0 +1,14 @@
+import {describe,it,expect} from 'vitest';import {calculateLine,calculateReport} from '../lib/cost-engine';import type {Workload} from '../lib/types';
+const w:Workload={provider:'OpenAI',modelId:'gpt-6.2-astra',requestsPerMonth:100000,inputTokens:1000,outputTokens:200,taskType:'classification/extraction',quality:'cheapest that works',repeatedPrefixPct:50,batchablePct:40,inferredFields:[]};
+describe('cost engine',()=>{
+ it('calculates current spend from per-million token prices',()=>{const r=calculateLine({...w,quality:'must stay frontier',repeatedPrefixPct:0,batchablePct:0});expect(r.currentCost).toBeCloseTo(0.1*4+0.02*20);});
+ it('returns a recommended model and at most three options',()=>{const r=calculateLine(w);expect(r.recommended).toBeDefined();expect(r.options.length).toBeLessThanOrEqual(3);});
+ it('applies cache savings using the recommended model rate, not the replaced model rate',()=>{const r=calculateLine(w);const cache=r.levers.find(x=>x.name==='Prompt caching');if(cache){const expected=w.requestsPerMonth*w.inputTokens*(w.repeatedPrefixPct/100)*(r.recommended.input-(r.recommended.cachedInput??r.recommended.input))/1_000_000;expect(cache.savings).toBeCloseTo(expected);}});
+ it('proves levers are not double-counted: their sum equals total savings',()=>{const r=calculateLine(w);expect(r.levers.reduce((sum,x)=>sum+x.savings,0)).toBeCloseTo(r.currentCost-r.optimizedCost);});
+ it('does not produce negative optimized cost',()=>{expect(calculateLine(w).optimizedCost).toBeGreaterThanOrEqual(0);});
+ it('calculates report totals across multiple lines',()=>{const r=calculateReport([w,{...w,requestsPerMonth:50000}]);expect(r.lines).toHaveLength(2);expect(r.currentMonthly).toBeCloseTo(r.lines.reduce((s,x)=>s+x.currentCost,0));});
+ it('annual savings equals monthly savings times twelve',()=>{const r=calculateReport([w]);expect(r.annualSavings).toBeCloseTo(r.monthlySavings*12);});
+ it('includes explicit commitment discount as a separate lever',()=>{const r=calculateLine(w);expect(r.levers.some(x=>x.name==='Meterline committed capacity')).toBe(true);});
+ it('keeps savings non-negative in the report',()=>{const r=calculateReport([w]);expect(r.monthlySavings).toBeGreaterThanOrEqual(0);});
+ it('throws on an unknown current model',()=>{expect(()=>calculateLine({...w,modelId:'unknown'})).toThrow('Unknown model');});
+});
