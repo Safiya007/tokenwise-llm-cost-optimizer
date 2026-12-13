@@ -21,7 +21,6 @@ export function calculateLine(w:Workload):LineResult{
  if(w.quality==='cheapest that works'||w.quality==='good enough is fine') {const small=MODELS.filter(m=>m.tier==='small').sort((a,b)=>baseCost(w,a)-baseCost(w,b))[0];if(small&&small.id!==recommended.id){const share=.2;const saving=share*(baseCost(w,recommended)-baseCost(w,small));cost-=saving;levers.push({name:'Routing',savings:saving,description:'Assumes 20% of simpler requests can be routed to the lowest-cost small model; validate with an eval set.'});}}
  // Meterline commitment is an additional assumed 20% discount; shown separately and applied last.
  const beforeCommit=cost; const commitment=beforeCommit*.2; cost-=commitment; levers.push({name:'Meterline committed capacity',savings:commitment,description:'Illustrative flat 20% discount assumption, not a public tariff.'});
- const totalSaving=currentCost-cost;
  return {workload:w,currentCost,recommended,recommendedBase,optimizedCost:Math.max(0,cost),options,levers,reason:recommended.id===current.id?'No eligible model in the selected tier is cheaper for this token mix, so the current model is retained.':`${recommended.name} is the lowest-cost option in the selected quality tier. Validate quality on representative prompts before switching.`};
 }
 export function calculateReport(workloads:Workload[],id='preview'):Report{

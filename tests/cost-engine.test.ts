@@ -1,7 +1,20 @@
 import {describe,it,expect} from 'vitest';import {calculateLine,calculateReport} from '../lib/cost-engine';import type {Workload} from '../lib/types';
 const w:Workload={provider:'OpenAI',modelId:'gpt-6.2-astra',requestsPerMonth:100000,inputTokens:1000,outputTokens:200,taskType:'classification/extraction',quality:'cheapest that works',repeatedPrefixPct:50,batchablePct:40,inferredFields:[]};
 describe('cost engine',()=>{
- it('calculates current spend from per-million token prices',()=>{const r=calculateLine({...w,quality:'must stay frontier',repeatedPrefixPct:0,batchablePct:0});expect(r.currentCost).toBeCloseTo(0.1*4+0.02*20);});
+it('calculates current spend from per-million token prices',()=>{
+  const r=calculateLine({
+    ...w,
+    quality:'must stay frontier',
+    repeatedPrefixPct:0,
+    batchablePct:0
+  });
+
+  const expected =
+    (w.requestsPerMonth * w.inputTokens * 4 +
+     w.requestsPerMonth * w.outputTokens * 20) / 1_000_000;
+
+  expect(r.currentCost).toBeCloseTo(expected);
+});
  it('returns a recommended model and at most three options',()=>{const r=calculateLine(w);expect(r.recommended).toBeDefined();expect(r.options.length).toBeLessThanOrEqual(3);});
  it('applies cache savings using the recommended model rate, not the replaced model rate',()=>{const r=calculateLine(w);const cache=r.levers.find(x=>x.name==='Prompt caching');if(cache){const expected=w.requestsPerMonth*w.inputTokens*(w.repeatedPrefixPct/100)*(r.recommended.input-(r.recommended.cachedInput??r.recommended.input))/1_000_000;expect(cache.savings).toBeCloseTo(expected);}});
  it('proves levers are not double-counted: their sum equals total savings',()=>{const r=calculateLine(w);expect(r.levers.reduce((sum,x)=>sum+x.savings,0)).toBeCloseTo(r.currentCost-r.optimizedCost);});
