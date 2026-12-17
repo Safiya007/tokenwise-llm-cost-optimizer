@@ -2,7 +2,7 @@
 
 TokenWise is a free cost-audit prototype for engineers and founders who want to understand their monthly LLM API spend. It compares a workload against a curated multi-provider model catalogue and estimates savings from model selection, prompt caching, batch pricing, routing, and an explicitly assumed Meterline commitment discount.
 
-**Live demo:** Add your deployed URL here before submission.  
+**Live demo:** https://tokenwise-axpaqi4xr-safiya007s-projects.vercel.app/
 **Demo video:** Add your recorded demo URL here.  
 ## Screenshots
 
