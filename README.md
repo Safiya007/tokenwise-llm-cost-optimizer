@@ -4,7 +4,16 @@ TokenWise is a free cost-audit prototype for engineers and founders who want to 
 
 **Live demo:** Add your deployed URL here before submission.  
 **Demo video:** Add your recorded demo URL here.  
-**Screenshots:** Add at least three real screenshots from the running app under `docs/screenshots/` and embed them here.
+## Screenshots
+
+### Homepage
+![TokenWise Homepage](docs/screenshots/homepage.png)
+
+### Cost Calculator
+![TokenWise Calculator](docs/screenshots/calculator.png)
+
+### Generated Report
+![TokenWise Report](docs/screenshots/report.png)
 
 ## Quick start
 
