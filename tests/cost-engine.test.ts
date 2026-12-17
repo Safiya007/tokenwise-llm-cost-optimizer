@@ -23,5 +23,64 @@ it('calculates current spend from per-million token prices',()=>{
  it('annual savings equals monthly savings times twelve',()=>{const r=calculateReport([w]);expect(r.annualSavings).toBeCloseTo(r.monthlySavings*12);});
  it('includes explicit commitment discount as a separate lever',()=>{const r=calculateLine(w);expect(r.levers.some(x=>x.name==='Meterline committed capacity')).toBe(true);});
  it('keeps savings non-negative in the report',()=>{const r=calculateReport([w]);expect(r.monthlySavings).toBeGreaterThanOrEqual(0);});
- it('throws on an unknown current model',()=>{expect(()=>calculateLine({...w,modelId:'unknown'})).toThrow('Unknown model');});
+ it('throws on an unknown provider/model combination', () => {
+  expect(() =>
+    calculateLine({ ...w, modelId: 'unknown' })
+  ).toThrow('Unknown provider/model combination');
+});
+});
+it('does not apply batch input savings to already cached tokens', () => {
+  const r = calculateLine(w);
+
+  const batch = r.levers.find(
+    (x) => x.name === 'Batch pricing'
+  );
+
+  expect(batch).toBeDefined();
+
+  const uncachedInputTokens =
+    w.requestsPerMonth *
+    w.inputTokens *
+    (1 - w.repeatedPrefixPct / 100);
+
+  const expectedInputSaving =
+    uncachedInputTokens *
+    (w.batchablePct / 100) *
+    (r.recommended.input - r.recommended.batchInput!) /
+    1_000_000;
+
+  const expectedOutputSaving =
+    w.requestsPerMonth *
+    w.outputTokens *
+    (w.batchablePct / 100) *
+    (r.recommended.output - r.recommended.batchOutput!) /
+    1_000_000;
+
+  expect(batch!.savings).toBeCloseTo(
+    expectedInputSaving + expectedOutputSaving
+  );
+});
+
+it('rejects a mismatched provider and model combination', () => {
+  expect(() =>
+    calculateLine({
+      ...w,
+      provider: 'Anthropic',
+      modelId: 'gpt-6.2-astra',
+    })
+  ).toThrow('Unknown provider/model combination');
+});
+
+it('applies the commitment discount to the remaining cost', () => {
+  const r = calculateLine(w);
+
+  const commitment = r.levers.find(
+    (x) => x.name === 'Meterline committed capacity'
+  );
+
+  expect(commitment).toBeDefined();
+
+  expect(commitment!.savings).toBeCloseTo(
+    r.optimizedCost / 0.8 * 0.2
+  );
 });

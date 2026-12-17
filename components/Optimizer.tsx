@@ -517,29 +517,56 @@ export default function Optimizer() {
                 prices change.
               </p>
             ) : null}
+<button
+  className="primary"
+  onClick={async () => {
+    try {
+      const res = await fetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workloads: rows }),
+      });
 
-            <button
-              className="primary"
-              onClick={async () => {
-                const res = await fetch('/api/reports', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ workloads: rows }),
-                });
-                const d = await res.json();
+      const d = await res.json();
 
-                if (d.report) {
-                  const url =
-                    location.origin + '/report/' + d.report.id;
-                  await navigator.clipboard.writeText(url);
-                  setNotice(
-                    'Share URL copied. Persistent sharing requires Supabase configuration.'
-                  );
-                }
-              }}
-            >
-              Copy share report link ↗
-            </button>
+      if (!res.ok || !d.report) {
+        throw new Error(d.error || 'Report generation failed');
+      }
+
+      const url = location.origin + '/report/' + d.report.id;
+
+      try {
+        if (navigator.clipboard?.writeText && window.isSecureContext) {
+          await navigator.clipboard.writeText(url);
+        } else {
+          const textArea = document.createElement('textarea');
+          textArea.value = url;
+          textArea.style.position = 'fixed';
+          textArea.style.left = '-9999px';
+          document.body.appendChild(textArea);
+          textArea.select();
+
+          const copied = document.execCommand('copy');
+          document.body.removeChild(textArea);
+
+          if (!copied) throw new Error('Copy failed');
+        }
+
+        setNotice(
+          'Share URL copied. Persistent sharing requires Supabase configuration.'
+        );
+      } catch {
+        setNotice('Report created. Copy this link manually: ' + url);
+      }
+    } catch (error) {
+      console.error(error);
+      setNotice('Unable to generate report. Please try again.');
+    }
+  }}
+>
+  Copy share report link ↗
+</button>
+
 
             <div className="lead-box">
               <h3>Save this report to your inbox</h3>
